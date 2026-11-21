@@ -1,0 +1,34 @@
+diff --git a/src/stm32/Kconfig b/src/stm32/Kconfig
+index e9aa087..e8489e8 100644
+--- a/src/stm32/Kconfig
++++ b/src/stm32/Kconfig
+@@ -557,4 +557,17 @@ config STM32_CANBUS_PH13_PH14
+     bool
+     default y if STM32_MMENU_CANBUS_PH13_PH14 || STM32_CMENU_CANBUS_PH13_PH14
+ 
++
++config DWIN_BRIDGE
++    bool "DWIN display bridge on USART3 (PB10/PB11, Ender 3 V2 LCD header)"
++    depends on MACH_STM32F1 && !STM32_SERIAL_USART3
++    default n
++    help
++        Pass the stock Ender 3 V2 DWIN T5UIC1 screen through to the host
++        (klippy extra [dwin_bridge]) and draw boot/shutdown screens.
++config DWIN_BRIDGE_BAUD
++    int "DWIN display baud rate" if DWIN_BRIDGE
++    depends on DWIN_BRIDGE
++    default 115200
++
+ endif
+diff --git a/src/stm32/Makefile b/src/stm32/Makefile
+index 3c158d5..a522455 100644
+--- a/src/stm32/Makefile
++++ b/src/stm32/Makefile
+@@ -88,6 +88,7 @@ src-$(CONFIG_CANSERIAL) += $(canbus-src-y) generic/canbus.c stm32/chipid.c
+ src-$(CONFIG_USBCANBUS) += $(usb-src-y) $(canbus-src-y)
+ src-$(CONFIG_USBCANBUS) += stm32/chipid.c generic/usb_canbus.c
+ src-$(CONFIG_WANT_HARD_PWM) += stm32/hard_pwm.c
++src-$(CONFIG_DWIN_BRIDGE) += stm32/dwin_bridge.c
+ src-$(CONFIG_HAVE_GPIO_SDIO) += stm32/sdio.c
+ 
+ # Binary output file rules

@@ -1,0 +1,21 @@
+[project]
+name = "dwinui"
+version = "0.1.0"
+description = "Ender 3 V2 DWIN T5UIC1 screen for Klipper, driven over the printer MCU"
+requires-python = ">=3.11"
+license = "GPL-3.0-only"
+dependencies = ["pillow>=10"]
+
+[project.scripts]
+dwinui = "dwinui.app:main"
+
+[dependency-groups]
+dev = [
+    "numpy>=2.4.6",
+    "pytest>=8",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,15 @@
+[Unit]
+Description=DWIN screen for Klipper (dwinui)
+After=klipper.service moonraker.service
+Wants=klipper.service
+
+[Service]
+Type=simple
+User=@USER@
+ExecStart=@HOME@/dwinui-env/bin/dwinui --socket @HOME@/printer_data/comms/klippy.sock
+Restart=always
+RestartSec=3
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

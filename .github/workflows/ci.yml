@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+
+  firmware:
+    runs-on: ubuntu-latest
+    env:
+      KLIPPER: ${{ github.workspace }}/klipper-src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Klipper3d/klipper
+          ref: c9559fa04ec6b11fb1a9a1610903546319fcf310  # v0.14.0
+          path: klipper-src
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - run: ./install.sh firmware
+      - name: Check the build carries the bridge
+        run: |
+          ls -l klipper-src/out/klipper.bin
+          grep -q '"dwin_send data=%\*s"' klipper-src/out/klipper.dict
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klipper-dwin-ender3v2
+          path: klipper-src/out/klipper.bin
