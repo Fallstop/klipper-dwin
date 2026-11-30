@@ -8,11 +8,11 @@ index e9aa087..e8489e8 100644
  
 +
 +config DWIN_BRIDGE
-+    bool "DWIN display bridge on USART3 (PB10/PB11, Ender 3 V2 LCD header)"
-+    depends on MACH_STM32F1 && !STM32_SERIAL_USART3
++    bool "DWIN display bridge (USART3 on STM32F1 / USART2 on STM32F4)"
++    depends on (MACH_STM32F1 && !STM32_SERIAL_USART3) || (MACH_STM32F4 && !STM32_SERIAL_USART2)
 +    default n
 +    help
-+        Pass the stock Ender 3 V2 DWIN T5UIC1 screen through to the host
++        Pass the stock Ender 3 V2 / S1 DWIN T5UIC1 screen through to the host
 +        (klippy extra [dwin_bridge]) and draw boot/shutdown screens.
 +config DWIN_BRIDGE_BAUD
 +    int "DWIN display baud rate" if DWIN_BRIDGE

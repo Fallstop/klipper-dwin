@@ -141,9 +141,10 @@ class DwinBridge:
             self.counters['sent'] += n
             if limited:
                 self.tokens -= n
+            break  # pace sends: 1 chunk per tick avoids MCU serial window overflow
         if not self.queue:
             return self.reactor.NEVER
-        return eventtime + .02
+        return eventtime + .01
 
     # API server
     def _emit(self, params):

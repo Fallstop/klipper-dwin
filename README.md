@@ -31,13 +31,14 @@ The screenshots are not mock-ups. They come from a byte-level emulator that deco
 ## Hardware
 
 Tested on:
-- Ender-3 V2 with the Creality 4.2.x board (STM32F103);
+- Ender-3 V2 with the Creality 4.2.x board (STM32F103, USART3 PB10/PB11);
+- Ender-3 S1 with the Creality V24S1_301F4 board (STM32F401, USART2 PA2/PA3);
 - Klipper v0.14.0 (`c9559fa`), Moonraker, Python 3.12.
 
 Notes for other boards:
-- GD32F303 boards take the same build.
-- HC32F460 boards are **not** supported; the firmware module is STM32F1 only.
-- The panel is wired to USART3 (PB10 / PB11) on the 10-pin LCD header. The knob uses PB15 / PB12, with the push button on PB14.
+- GD32F303 boards take the STM32F1 build.
+- HC32F460 boards are **not** supported.
+- The panel uses USART3 (PB10 / PB11) on 4.2.x / F1 boards, or USART2 (PA2 / PA3) on S1 / F4 boards. Both boards share the same knob pins: PB15 / PB12, with the push button on PB14.
 
 ## How it fits together
 
