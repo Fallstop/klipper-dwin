@@ -1,5 +1,5 @@
-// DWIN T5UIC1 display bridge on USART3 (PB10 TX / PB11 RX), the serial
-// line on the Ender 3 V2 / Creality 4.2.x LCD header.
+// DWIN T5UIC1 display bridge on USART2 (PA2 TX / PA3 RX on Ender 3 S1)
+// or USART3 (PB10 TX / PB11 RX on Ender 3 V2).
 //
 // The host owns all drawing; this file only moves bytes, with credit-based
 // flow control so the host can never overrun the 115200 baud panel link.
@@ -20,7 +20,21 @@
 #include "sched.h" // DECL_TASK
 #include "dwin_fallback.h" // dwin_screen_boot
 
+#if CONFIG_MACH_STM32F4
+DECL_CONSTANT_STR("RESERVE_PINS_dwin", "PA3,PA2");
+#define DW_USART USART2
+#define DW_IRQn  USART2_IRQn
+#define DW_RX_PIN GPIO('A', 3)
+#define DW_TX_PIN GPIO('A', 2)
+#define DW_AF    7
+#else
 DECL_CONSTANT_STR("RESERVE_PINS_dwin", "PB11,PB10");
+#define DW_USART USART3
+#define DW_IRQn  USART3_IRQn
+#define DW_RX_PIN GPIO('B', 11)
+#define DW_TX_PIN GPIO('B', 10)
+#define DW_AF    7
+#endif
 
 #define TX_SIZE 512 // power of two, so free-running uint16 indexes wrap cleanly
 #define RX_SIZE 64
@@ -49,9 +63,9 @@ static struct task_wake dwin_wake;
 void
 dwin_usart_irq(void)
 {
-    uint32_t sr = USART3->SR;
+    uint32_t sr = DW_USART->SR;
     if (sr & (USART_SR_RXNE | USART_SR_ORE)) {
-        uint8_t data = USART3->DR;
+        uint8_t data = DW_USART->DR;
         uint16_t h = rx_head;
         if ((uint16_t)(h - rx_tail) >= RX_SIZE) {
             flags |= DF_RX_OVERRUN;
@@ -61,12 +75,12 @@ dwin_usart_irq(void)
         }
         sched_wake_task(&dwin_wake);
     }
-    if (sr & USART_SR_TXE && USART3->CR1 & USART_CR1_TXEIE) {
+    if (sr & USART_SR_TXE && DW_USART->CR1 & USART_CR1_TXEIE) {
         uint16_t t = tx_tail;
         if (t == tx_head) {
-            USART3->CR1 = CR1_FLAGS;
+            DW_USART->CR1 = CR1_FLAGS;
         } else {
-            USART3->DR = tx_buf[t % TX_SIZE];
+            DW_USART->DR = tx_buf[t % TX_SIZE];
             tx_tail = t + 1;
             tx_freed++;
         }
@@ -90,7 +104,7 @@ tx_push(const uint8_t *data, uint_fast16_t len)
         tx_buf[(uint16_t)(h + i) % TX_SIZE] = data[i];
     barrier();
     tx_head = h + len;
-    USART3->CR1 = CR1_FLAGS | USART_CR1_TXEIE;
+    DW_USART->CR1 = CR1_FLAGS | USART_CR1_TXEIE;
     return 0;
 }
 
@@ -108,15 +122,15 @@ tx_restart(void)
 void
 dwin_init(void)
 {
-    enable_pclock((uint32_t)USART3);
-    uint32_t pclk = get_pclock_frequency((uint32_t)USART3);
+    enable_pclock((uint32_t)DW_USART);
+    uint32_t pclk = get_pclock_frequency((uint32_t)DW_USART);
     uint32_t div = DIV_ROUND_CLOSEST(pclk, CONFIG_DWIN_BRIDGE_BAUD);
-    USART3->BRR = (((div / 16) << USART_BRR_DIV_Mantissa_Pos)
+    DW_USART->BRR = (((div / 16) << USART_BRR_DIV_Mantissa_Pos)
                    | ((div % 16) << USART_BRR_DIV_Fraction_Pos));
-    USART3->CR1 = CR1_FLAGS;
-    armcm_enable_irq(dwin_usart_irq, USART3_IRQn, 3);
-    gpio_peripheral(GPIO('B', 11), GPIO_FUNCTION(7), 1);
-    gpio_peripheral(GPIO('B', 10), GPIO_FUNCTION(7), 0);
+    DW_USART->CR1 = CR1_FLAGS;
+    armcm_enable_irq(dwin_usart_irq, DW_IRQn, 3);
+    gpio_peripheral(DW_RX_PIN, GPIO_FUNCTION(DW_AF), 1);
+    gpio_peripheral(DW_TX_PIN, GPIO_FUNCTION(DW_AF), 0);
 }
 DECL_INIT(dwin_init);
 

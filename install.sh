@@ -19,7 +19,7 @@ firmware() {
     cp "${FIRMWARE_CONFIG:-$HERE/config/ender3v2-firmware.config}" .config
     echo 'CONFIG_DWIN_BRIDGE=y' >> .config
     make olddefconfig >/dev/null
-    make -j"$(nproc)"
+    make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
     grep -q 'dwin_send data' out/klipper.dict || { echo "Build lacks the DWIN bridge" >&2; exit 1; }
     echo "Built $KLIPPER/out/klipper.bin - copy to SD as a new name (e.g. klipper-dwin-$(date +%Y%m%d).bin)."
 }
